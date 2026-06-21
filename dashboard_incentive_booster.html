@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Incentive Booster — SMT MAG Furniture & Aksesoris</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --text: #1a1a18;
+    --text2: #6b6b65;
+    --text3: #a0a09a;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.14);
+    --blue: #378ADD;
+    --blue-light: #E6F1FB;
+    --blue-dark: #0C447C;
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --green-dark: #085041;
+    --purple: #7F77DD;
+    --purple-light: #EEEDFE;
+    --purple-dark: #3C3489;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --coral: #D85A30;
+    --coral-light: #FAECE7;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+  /* Header */
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .header-left h1 { font-size: 18px; font-weight: 600; color: var(--text); }
+  .header-left p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .header-badge { background: var(--purple-light); color: var(--purple-dark); font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 20px; }
+
+  /* Layout */
+  .main { max-width: 1200px; margin: 0 auto; padding: 24px 24px 48px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; background: var(--surface2); padding: 4px; border-radius: var(--radius-sm); margin-bottom: 24px; width: fit-content; }
+  .tab { padding: 7px 18px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--text2); transition: all 0.15s; }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .tab:hover:not(.active) { color: var(--text); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Metric cards */
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .metric-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 10px; }
+  .metric-label { font-size: 11px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+  .metric-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 700px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px; }
+
+  /* Chart wrapper */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* Bar rows */
+  .bar-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-item-label { font-size: 12px; color: var(--text2); width: 110px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-item-track { flex: 1; background: var(--surface2); border-radius: 4px; height: 16px; overflow: hidden; }
+  .bar-item-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+  .bar-item-val { font-size: 12px; color: var(--text2); width: 68px; flex-shrink: 0; text-align: right; font-weight: 500; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; font-weight: 600; font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 12px; border-bottom: 1px solid var(--border2); white-space: nowrap; }
+  tbody td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface2); }
+
+  /* Badges */
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 20px; }
+  .b-both { background: var(--purple-light); color: var(--purple-dark); }
+  .b-furn { background: var(--blue-light); color: var(--blue-dark); }
+  .b-aks { background: var(--green-light); color: var(--green-dark); }
+  .b-none { background: var(--surface2); color: var(--text3); }
+
+  /* Rank */
+  .rank-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 700; }
+  .rank-1 { background: #FAC755; color: #412402; }
+  .rank-2 { background: #D3D1C7; color: #2C2C2A; }
+  .rank-3 { background: #F0997B; color: #4A1B0C; }
+  .rank-n { background: var(--surface2); color: var(--text3); }
+
+  /* Tag cloud */
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 12px; padding: 4px 12px; border-radius: 20px; background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Progress ring */
+  .progress-ring-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+
+  /* Section divider */
+  .section-gap { height: 16px; }
+
+  /* Filter bar */
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 14px; border: 1px solid var(--border2); border-radius: 20px; font-size: 12px; background: var(--surface); color: var(--text2); cursor: pointer; transition: all 0.15s; }
+  .filter-btn.active { background: var(--purple); color: white; border-color: var(--purple); }
+  .filter-btn:hover:not(.active) { border-color: var(--purple); color: var(--purple); }
+
+  /* Tooltip */
+  .amount { font-weight: 600; }
+  .muted { color: var(--text2); font-size: 12px; }
+
+  /* Waterfall */
+  .wf-total { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  /* Footer */
+  .footer { text-align: center; font-size: 11px; color: var(--text3); margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Incentive Booster Dashboard</h1>
+    <p>SMT MAG — Furniture &amp; Aksesoris</p>
+  </div>
+  <span class="header-badge">63 Karyawan</span>
+</div>
+
+<div class="main">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview')">Overview</button>
+    <button class="tab" onclick="switchTab('karyawan')">Per Karyawan</button>
+    <button class="tab" onclick="switchTab('branch')">Per Branch</button>
+    <button class="tab" onclick="switchTab('detail')">Tabel Lengkap</button>
+  </div>
+
+  <!-- ===== TAB OVERVIEW ===== -->
+  <div class="tab-content active" id="tab-overview">
+
+    <!-- Metric cards -->
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-icon" style="background:var(--purple-light);">💰</div>
+        <div class="metric-label">Total Insentif</div>
+        <div class="metric-value">Rp 6,34 jt</div>
+        <div class="metric-sub">Furniture + Aksesoris</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon" style="background:var(--blue-light);">🪑</div>
+        <div class="metric-label">Furniture</div>
+        <div class="metric-value">Rp 1,75 jt</div>
+        <div class="metric-sub">27,6% dari total</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon" style="background:var(--green-light);">✨</div>
+        <div class="metric-label">Aksesoris</div>
+        <div class="metric-value">Rp 4,59 jt</div>
+        <div class="metric-sub">72,4% dari total</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon" style="background:#FAEEDA;">👥</div>
+        <div class="metric-label">Penerima</div>
+        <div class="metric-value">45 / 63</div>
+        <div class="metric-sub">71,4% dari total karyawan</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon" style="background:var(--coral-light);">📊</div>
+        <div class="metric-label">Rata-rata</div>
+        <div class="metric-value">Rp 141 rb</div>
+        <div class="metric-sub">per penerima insentif</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon" style="background:var(--purple-light);">🏆</div>
+        <div class="metric-label">Tertinggi</div>
+        <div class="metric-value">Rp 400 rb</div>
+        <div class="metric-sub">Esa Nur Insani</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Donut chart -->
+      <div class="card">
+        <div class="card-title">Komposisi Insentif</div>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-dot" style="background:#378ADD;"></span>Aksesoris — Rp 4,59 jt (72,4%)</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#1D9E75;"></span>Furniture — Rp 1,75 jt (27,6%)</div>
+        </div>
+        <div class="chart-wrap" style="height:240px;">
+          <canvas id="donutChart" role="img" aria-label="Komposisi insentif: Aksesoris 72.4%, Furniture 27.6%">Aksesoris 72.4%, Furniture 27.6%</canvas>
+        </div>
+      </div>
+
+      <!-- Penerima vs tidak -->
+      <div class="card">
+        <div class="card-title">Status Penerima</div>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-dot" style="background:#7F77DD;"></span>Mendapat insentif (45)</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#D3D1C7;"></span>Tidak mendapat (18)</div>
+        </div>
+        <div class="chart-wrap" style="height:240px;">
+          <canvas id="statusChart" role="img" aria-label="Status: 45 mendapat insentif, 18 tidak">45 mendapat, 18 tidak</canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Distribusi insentif -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Distribusi Nominal Insentif (per orang)</div>
+      <div class="chart-wrap" style="height:260px;">
+        <canvas id="distChart" role="img" aria-label="Distribusi nominal insentif per orang">Distribusi nominal insentif</canvas>
+      </div>
+    </div>
+
+    <!-- Top 10 chart -->
+    <div class="card">
+      <div class="card-title">Top 10 Penerima Insentif</div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#378ADD;"></span>Furniture</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#1D9E75;"></span>Aksesoris</div>
+      </div>
+      <div class="chart-wrap" style="height:340px;">
+        <canvas id="top10Chart" role="img" aria-label="Top 10 penerima insentif stacked bar">Top 10 penerima insentif</canvas>
+      </div>
+    </div>
+
+  </div><!-- /tab-overview -->
+
+  <!-- ===== TAB KARYAWAN ===== -->
+  <div class="tab-content" id="tab-karyawan">
+
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterKaryawan('semua', this)">Semua (63)</button>
+      <button class="filter-btn" onclick="filterKaryawan('ada', this)">Ada Insentif (45)</button>
+      <button class="filter-btn" onclick="filterKaryawan('tidak', this)">Tanpa Insentif (18)</button>
+      <button class="filter-btn" onclick="filterKaryawan('both', this)">Keduanya</button>
+      <button class="filter-btn" onclick="filterKaryawan('furn', this)">Furniture Saja</button>
+      <button class="filter-btn" onclick="filterKaryawan('aks', this)">Aksesoris Saja</button>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>NIK</th>
+              <th>Nama</th>
+              <th>Total</th>
+              <th>Furniture</th>
+              <th>Aksesoris</th>
+              <th>Tipe</th>
+              <th>Branch</th>
+            </tr>
+          </thead>
+          <tbody id="karyawanTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tanpa insentif -->
+    <div class="section-gap"></div>
+    <div class="card" id="zeroCard">
+      <div class="card-title">Karyawan Tanpa Insentif (18 orang)</div>
+      <div class="tag-cloud" id="zeroTags"></div>
+    </div>
+  </div><!-- /tab-karyawan -->
+
+  <!-- ===== TAB BRANCH ===== -->
+  <div class="tab-content" id="tab-branch">
+
+    <div class="metrics" id="branchMetrics"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Total Insentif per Branch</div>
+        <div class="chart-wrap" style="height:400px;">
+          <canvas id="branchChart" role="img" aria-label="Total insentif per branch">Total insentif per branch</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Insentif Furniture vs Aksesoris per Branch</div>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-dot" style="background:#378ADD;"></span>Furniture</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#1D9E75;"></span>Aksesoris</div>
+        </div>
+        <div class="chart-wrap" style="height:400px;">
+          <canvas id="branchStackChart" role="img" aria-label="Insentif furniture vs aksesoris per branch">Furniture vs Aksesoris per branch</canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ranking Branch</div>
+      <div id="branchBars"></div>
+    </div>
+
+  </div><!-- /tab-branch -->
+
+  <!-- ===== TAB DETAIL ===== -->
+  <div class="tab-content" id="tab-detail">
+    <div class="card">
+      <div class="card-title">Data Lengkap Semua Karyawan</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>NIK</th>
+              <th>Nama</th>
+              <th>Total</th>
+              <th>Furniture</th>
+              <th>Aksesoris</th>
+              <th>BA</th><th>BB</th><th>BS</th><th>BD</th><th>BI</th>
+              <th>BJ</th><th>BK</th><th>BL</th><th>BM</th><th>BN</th>
+              <th>BO</th><th>BP</th><th>BQ</th><th>BR</th>
+              <th>DA</th><th>DB</th>
+            </tr>
+          </thead>
+          <tbody id="detailTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div><!-- /tab-detail -->
+
+  <div class="footer">Dashboard Incentive Booster SMT MAG — Furniture &amp; Aksesoris &nbsp;·&nbsp; Data digenerate otomatis</div>
+
+</div><!-- /main -->
+
+<script>
+const RAW = [
+  {nik:'108295',nama:'ABDUL RAHMAN',furn:0,aks:0,total:0,branches:{}},
+  {nik:'180109',nama:'ACHMAD RAIHAN FADILLAH',furn:0,aks:125000,total:125000,branches:{BK:25000,BL:50000,BM:50000}},
+  {nik:'191329',nama:'ADE FIRMANSYAH',furn:0,aks:75000,total:75000,branches:{BL:50000,BM:25000}},
+  {nik:'165378',nama:'ADI TRIYONO',furn:120000,aks:100000,total:220000,branches:{BL:25000,BM:75000,BQ:120000}},
+  {nik:'165557',nama:'AIDIL AHMAD',furn:0,aks:25000,total:25000,branches:{BL:25000}},
+  {nik:'180785',nama:'ALVIANTI PUSPITA SARI',furn:0,aks:25000,total:25000,branches:{BL:25000}},
+  {nik:'136485',nama:'AMDAN JUNAEDI',furn:35000,aks:0,total:35000,branches:{BI:35000}},
+  {nik:'187656',nama:'AMILA JIHANI',furn:0,aks:100000,total:100000,branches:{BJ:25000,BK:25000,BL:25000,BM:25000}},
+  {nik:'117282',nama:'ANGGA AFRIAN SAPUTRA',furn:0,aks:175000,total:175000,branches:{BJ:50000,BK:25000,BL:25000,BM:75000}},
+  {nik:'193810',nama:'ARDI PRASTIO NUGROHO',furn:110000,aks:0,total:110000,branches:{BN:110000}},
+  {nik:'131796',nama:'ARIE SEPTIAJI',furn:0,aks:175000,total:175000,branches:{BJ:175000}},
+  {nik:'164811',nama:'BAGUS AJI SAPUTRO',furn:0,aks:0,total:0,branches:{}},
+  {nik:'162271',nama:'DELVIANTI',furn:0,aks:25000,total:25000,branches:{BJ:25000}},
+  {nik:'177288',nama:'DEPA MEIZIA',furn:35000,aks:150000,total:185000,branches:{BH:35000,BK:125000,BM:25000}},
+  {nik:'180404',nama:'DEVA RAMADHANI',furn:0,aks:50000,total:50000,branches:{BL:50000}},
+  {nik:'173087',nama:'DEVI CHATARINA',furn:0,aks:25000,total:25000,branches:{BL:25000}},
+  {nik:'173997',nama:'DIKA RESTU ABDITAMA',furn:0,aks:50000,total:50000,branches:{BJ:50000}},
+  {nik:'185360',nama:'DIKA SURYA VHATWA',furn:0,aks:0,total:0,branches:{}},
+  {nik:'191740',nama:'EKA APRILIA SUTANTI',furn:0,aks:75000,total:75000,branches:{BJ:75000}},
+  {nik:'124668',nama:'EKO ANDRI ISWANTO',furn:0,aks:25000,total:25000,branches:{BJ:25000}},
+  {nik:'170652',nama:'ENDAH WURI SA DIYAH',furn:0,aks:25000,total:25000,branches:{BL:25000}},
+  {nik:'194098',nama:'ESA NUR INSANI',furn:300000,aks:100000,total:400000,branches:{BA:300000,BJ:25000,BK:75000}},
+  {nik:'132511',nama:'GUSTIANAH',furn:0,aks:0,total:0,branches:{}},
+  {nik:'186552',nama:'HAIDAR MAJID NUGROHO',furn:100000,aks:150000,total:250000,branches:{BJ:100000,BK:50000,BN:100000}},
+  {nik:'116039',nama:'HARI MARYANTO',furn:0,aks:0,total:0,branches:{}},
+  {nik:'172757',nama:'HAULIA',furn:25000,aks:0,total:25000,branches:{BG:25000}},
+  {nik:'187655',nama:'HERLINDA AILIA FEBRIANTI',furn:0,aks:190000,total:190000,branches:{BJ:50000,BK:25000,BL:25000,BM:90000}},
+  {nik:'112855',nama:'HERU PERMANA',furn:0,aks:230000,total:230000,branches:{BJ:25000,BN:25000,DB:180000}},
+  {nik:'135577',nama:'IMAM RUSNADI',furn:0,aks:325000,total:325000,branches:{BJ:75000,BK:150000,BL:25000,BM:75000}},
+  {nik:'180945',nama:'INDAH RAHAYU',furn:35000,aks:30000,total:65000,branches:{BH:35000,DB:30000}},
+  {nik:'188617',nama:'IRNA SITA MAHARANI',furn:0,aks:0,total:0,branches:{}},
+  {nik:'177928',nama:'ISNAENI OKTAVIANI',furn:75000,aks:285000,total:360000,branches:{BB:40000,BI:35000,BL:25000,BM:200000,DB:60000}},
+  {nik:'193809',nama:'JENZEN LEONARDO LIMANTARA',furn:0,aks:0,total:0,branches:{}},
+  {nik:'165553',nama:'KARNO JAYA',furn:60000,aks:180000,total:240000,branches:{BK:125000,BM:25000,BQ:60000,DB:30000}},
+  {nik:'133242',nama:'LUCHMAN HAKIM PBJ',furn:0,aks:250000,total:250000,branches:{BK:225000,BM:25000}},
+  {nik:'184986',nama:'LULU SAFITRI',furn:0,aks:75000,total:75000,branches:{BL:75000}},
+  {nik:'130624',nama:'MAYSHARAH HARYANTI',furn:0,aks:150000,total:150000,branches:{BK:25000,BM:125000}},
+  {nik:'172756',nama:'MISNAH SITI NURJANAH',furn:0,aks:100000,total:100000,branches:{BJ:50000,BK:50000}},
+  {nik:'122109',nama:'MOHAMAD NUR FICKRY',furn:0,aks:0,total:0,branches:{}},
+  {nik:'127588',nama:'MUHAMAD ANWAR',furn:0,aks:0,total:0,branches:{}},
+  {nik:'168629',nama:'MUHAMAD RICKY RAHMANTO.',furn:100000,aks:0,total:100000,branches:{BN:100000}},
+  {nik:'168627',nama:'MUHAMMAD IQBAL',furn:0,aks:235000,total:235000,branches:{BJ:25000,DB:210000}},
+  {nik:'193811',nama:'MUHAMMAD REZA FAHLEVI',furn:100000,aks:125000,total:225000,branches:{BC:100000,BJ:125000}},
+  {nik:'194001',nama:'NAILA SYAKIRA GILIANI',furn:0,aks:0,total:0,branches:{}},
+  {nik:'194722',nama:'NENENG KARWATI',furn:0,aks:0,total:0,branches:{}},
+  {nik:'174078',nama:'NOLDI EVERT DAMALING',furn:0,aks:0,total:0,branches:{}},
+  {nik:'191328',nama:'NOURA ZAHRA',furn:45000,aks:75000,total:120000,branches:{BG:45000,BJ:50000,BL:25000}},
+  {nik:'185359',nama:'OKKY SEPTIAN',furn:0,aks:0,total:0,branches:{}},
+  {nik:'181829',nama:'OKTAFIANI',furn:0,aks:0,total:0,branches:{}},
+  {nik:'135576',nama:'PANJI FAUZAN FADILLAH',furn:115000,aks:105000,total:220000,branches:{BH:115000,BL:75000,DB:30000}},
+  {nik:'194000',nama:'PRADANA MICHAEL STEVEN',furn:0,aks:0,total:0,branches:{}},
+  {nik:'153502',nama:'PUTRI ANGGRAENI',furn:0,aks:205000,total:205000,branches:{BK:50000,BM:125000,DB:30000}},
+  {nik:'190959',nama:'REFEN XTYAN AMIROTUL NURZANAH',furn:50000,aks:50000,total:100000,branches:{BC:50000,BJ:25000,BL:25000}},
+  {nik:'162402',nama:'REYNO WIBAWA ASYRAF RABBANI',furn:35000,aks:100000,total:135000,branches:{BH:35000,BL:100000}},
+  {nik:'176265',nama:'REZA SEPTRIANA',furn:0,aks:0,total:0,branches:{}},
+  {nik:'180788',nama:'RICARDO LUNDU S',furn:275000,aks:75000,total:350000,branches:{BB:40000,BH:195000,BJ:25000,BK:50000,BP:40000}},
+  {nik:'133241',nama:'RINALDO SANTOSO NAINGGOLAN',furn:100000,aks:75000,total:175000,branches:{BC:100000,BK:25000,BM:50000}},
+  {nik:'186550',nama:'SELLA SHAVIRA FITRIANI',furn:0,aks:75000,total:75000,branches:{BJ:25000,BM:50000}},
+  {nik:'180815',nama:'SITI AISAH',furn:0,aks:100000,total:100000,branches:{BK:50000,BL:25000,BM:25000}},
+  {nik:'177929',nama:'SUKMA FAUZIAH',furn:0,aks:0,total:0,branches:{}},
+  {nik:'180259',nama:'VIRGIAWAN MUHARIYANTO',furn:0,aks:25000,total:25000,branches:{BL:25000}},
+  {nik:'191326',nama:'WENY FEBRIANI',furn:35000,aks:50000,total:85000,branches:{BH:35000,BJ:50000}},
+  {nik:'181833',nama:'SYAFIRA SARAH AULIA',furn:0,aks:0,total:0,branches:{}},
+];
+
+const fmt = n => n > 0 ? 'Rp '+(n/1000).toFixed(0)+' rb' : '—';
+const fmtFull = n => n > 0 ? 'Rp '+n.toLocaleString('id-ID') : '—';
+
+// ---- Compute branch totals ----
+const BRANCHES = ['BA','BB','BS','BC','BD','BE','BF','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','DA','DB','DC','DD','FA','FB'];
+const branchTotals = {};
+const branchFurn = {};
+const branchAks = {};
+RAW.forEach(d => {
+  Object.entries(d.branches).forEach(([b,v]) => {
+    branchTotals[b] = (branchTotals[b]||0) + v;
+    if (d.furn > 0 && d.aks > 0) {
+      branchFurn[b] = (branchFurn[b]||0) + Math.round(v * d.furn / d.total);
+      branchAks[b] = (branchAks[b]||0) + Math.round(v * d.aks / d.total);
+    } else if (d.furn > 0) {
+      branchFurn[b] = (branchFurn[b]||0) + v;
+    } else {
+      branchAks[b] = (branchAks[b]||0) + v;
+    }
+  });
+});
+
+const sortedBranches = Object.entries(branchTotals).sort((a,b)=>b[1]-a[1]);
+const top10Branches = sortedBranches.slice(0,10);
+
+// ---- CHARTS ----
+// Donut
+new Chart(document.getElementById('donutChart'), {
+  type:'doughnut',
+  data:{
+    labels:['Aksesoris','Furniture'],
+    datasets:[{data:[4585000,1750000],backgroundColor:['#378ADD','#1D9E75'],borderWidth:0,hoverOffset:6}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' Rp '+(ctx.raw/1000).toFixed(0)+' rb'}}}}
+});
+
+// Status donut
+new Chart(document.getElementById('statusChart'), {
+  type:'doughnut',
+  data:{
+    labels:['Mendapat insentif','Tidak mendapat'],
+    datasets:[{data:[45,18],backgroundColor:['#7F77DD','#D3D1C7'],borderWidth:0,hoverOffset:6}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw+' orang'}}}}
+});
+
+// Distribution histogram
+const earners = RAW.filter(d=>d.total>0).map(d=>d.total);
+const bins = ['25rb','50rb','75-100rb','125-150rb','175-200rb','225-250rb','275-350rb','350rb+'];
+const binCount = [0,0,0,0,0,0,0,0];
+earners.forEach(v=>{
+  if(v<=25000) binCount[0]++;
+  else if(v<=50000) binCount[1]++;
+  else if(v<=100000) binCount[2]++;
+  else if(v<=150000) binCount[3]++;
+  else if(v<=200000) binCount[4]++;
+  else if(v<=250000) binCount[5]++;
+  else if(v<=350000) binCount[6]++;
+  else binCount[7]++;
+});
+new Chart(document.getElementById('distChart'), {
+  type:'bar',
+  data:{labels:bins,datasets:[{label:'Jumlah karyawan',data:binCount,backgroundColor:'#AFA9EC',borderRadius:6,borderWidth:0}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'rgba(0,0,0,0.05)'}}}}
+});
+
+// Top 10 stacked bar
+const top10 = [...RAW].sort((a,b)=>b.total-a.total).slice(0,10);
+const top10Names = top10.map(d=>d.nama.split(' ').slice(0,2).join(' '));
+new Chart(document.getElementById('top10Chart'), {
+  type:'bar',
+  data:{
+    labels:top10Names,
+    datasets:[
+      {label:'Furniture',data:top10.map(d=>d.furn),backgroundColor:'#378ADD',borderRadius:4},
+      {label:'Aksesoris',data:top10.map(d=>d.aks),backgroundColor:'#1D9E75',borderRadius:4}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:11}}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.05)'},ticks:{callback:v=>'Rp '+(v/1000)+'rb'}}}}
+});
+
+// Branch horizontal bar chart
+new Chart(document.getElementById('branchChart'), {
+  type:'bar',
+  data:{
+    labels:top10Branches.map(b=>b[0]),
+    datasets:[{label:'Total',data:top10Branches.map(b=>b[1]),backgroundColor:'#7F77DD',borderRadius:4,borderWidth:0}]
+  },
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{callback:v=>'Rp '+(v/1000)+'rb'}},y:{grid:{display:false}}}}
+});
+
+// Branch stacked
+new Chart(document.getElementById('branchStackChart'), {
+  type:'bar',
+  data:{
+    labels:top10Branches.map(b=>b[0]),
+    datasets:[
+      {label:'Furniture',data:top10Branches.map(b=>branchFurn[b[0]]||0),backgroundColor:'#378ADD',borderRadius:4},
+      {label:'Aksesoris',data:top10Branches.map(b=>branchAks[b[0]]||0),backgroundColor:'#1D9E75',borderRadius:4}
+    ]
+  },
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:true,grid:{color:'rgba(0,0,0,0.05)'},ticks:{callback:v=>'Rp '+(v/1000)+'rb'}},y:{stacked:true,grid:{display:false}}}}
+});
+
+// ---- KARYAWAN TABLE ----
+const sorted = [...RAW].sort((a,b)=>b.total-a.total);
+let currentFilter = 'semua';
+
+function filterKaryawan(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderKaryawanTable();
+  document.getElementById('zeroCard').style.display = (type === 'semua' || type === 'tidak') ? 'block' : 'none';
+}
+
+function renderKaryawanTable() {
+  let filtered = sorted;
+  if (currentFilter === 'ada') filtered = sorted.filter(d=>d.total>0);
+  else if (currentFilter === 'tidak') filtered = sorted.filter(d=>d.total===0);
+  else if (currentFilter === 'both') filtered = sorted.filter(d=>d.furn>0&&d.aks>0);
+  else if (currentFilter === 'furn') filtered = sorted.filter(d=>d.furn>0&&d.aks===0);
+  else if (currentFilter === 'aks') filtered = sorted.filter(d=>d.furn===0&&d.aks>0);
+
+  const tbody = document.getElementById('karyawanTable');
+  tbody.innerHTML = '';
+  filtered.forEach((d,i) => {
+    let badge = '';
+    if(d.furn>0&&d.aks>0) badge='<span class="badge b-both">Keduanya</span>';
+    else if(d.furn>0) badge='<span class="badge b-furn">Furniture</span>';
+    else if(d.aks>0) badge='<span class="badge b-aks">Aksesoris</span>';
+    else badge='<span class="badge b-none">—</span>';
+
+    const rank = i < 3 && d.total > 0
+      ? `<span class="rank-num rank-${i+1}">${i+1}</span>`
+      : `<span class="rank-num rank-n">${i+1}</span>`;
+
+    const branchList = Object.keys(d.branches).join(', ') || '—';
+
+    tbody.innerHTML += `<tr>
+      <td>${rank}</td>
+      <td class="muted">${d.nik}</td>
+      <td style="font-weight:500;white-space:nowrap">${d.nama}</td>
+      <td><span class="amount">${fmt(d.total)}</span></td>
+      <td class="muted">${fmt(d.furn)}</td>
+      <td class="muted">${fmt(d.aks)}</td>
+      <td>${badge}</td>
+      <td class="muted" style="font-size:12px">${branchList}</td>
+    </tr>`;
+  });
+}
+renderKaryawanTable();
+
+// Zero tags
+const zeroTags = document.getElementById('zeroTags');
+RAW.filter(d=>d.total===0).forEach(d=>{
+  zeroTags.innerHTML += `<span class="tag">${d.nama}</span>`;
+});
+
+// ---- BRANCH METRICS ----
+const bm = document.getElementById('branchMetrics');
+top10Branches.slice(0,4).forEach(([b,v]) => {
+  bm.innerHTML += `<div class="metric">
+    <div class="metric-label">Branch ${b}</div>
+    <div class="metric-value">Rp ${(v/1000).toFixed(0)} rb</div>
+    <div class="metric-sub">${((v/6335000)*100).toFixed(1)}% dari total</div>
+  </div>`;
+});
+
+// Branch bar rows
+const maxB = top10Branches[0][1];
+const bb = document.getElementById('branchBars');
+top10Branches.forEach(([b,v],i) => {
+  const pct = (v/maxB*100).toFixed(1);
+  bb.innerHTML += `<div class="bar-item">
+    <span class="bar-item-label"><strong>${i+1}.</strong> Branch ${b}</span>
+    <div class="bar-item-track"><div class="bar-item-fill" style="width:${pct}%;background:#7F77DD;"></div></div>
+    <span class="bar-item-val">Rp ${(v/1000).toFixed(0)} rb</span>
+  </div>`;
+});
+
+// ---- DETAIL TABLE ----
+const detailBranches = ['BA','BB','BS','BD','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','DA','DB'];
+const dtbody = document.getElementById('detailTable');
+sorted.forEach((d,i) => {
+  const rankC = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-n';
+  const cells = detailBranches.map(b=>`<td class="muted">${d.branches[b]?'Rp '+(d.branches[b]/1000).toFixed(0)+'rb':'—'}</td>`).join('');
+  dtbody.innerHTML += `<tr>
+    <td><span class="rank-num ${rankC}">${d.total>0?i+1:'—'}</span></td>
+    <td class="muted">${d.nik}</td>
+    <td style="font-weight:500;white-space:nowrap;font-size:12px">${d.nama}</td>
+    <td><strong>${fmt(d.total)}</strong></td>
+    <td class="muted">${fmt(d.furn)}</td>
+    <td class="muted">${fmt(d.aks)}</td>
+    ${cells}
+  </tr>`;
+});
+
+// ---- TAB SWITCHING ----
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const names = ['overview','karyawan','branch','detail'];
+    t.classList.toggle('active', names[i]===name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c=>{
+    c.classList.toggle('active', c.id==='tab-'+name);
+  });
+}
+</script>
+</body>
+</html>
